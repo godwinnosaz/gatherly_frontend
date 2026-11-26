@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#02A247" />
+    <meta name="description" content="Gatherly — a connected workspace for church communities." />
+    <title>Gatherly</title>
+    <style>
+      .app-preloader {
+        display: grid;
+        min-height: 100vh;
+        place-content: center;
+        justify-items: center;
+        gap: 1rem;
+        background: #f9fafb;
+        color: #64748b;
+        font: 600 14px/1.45 system-ui, sans-serif;
+      }
+      .app-preloader__mark {
+        position: relative;
+        display: grid;
+        width: 76px;
+        height: 76px;
+        place-items: center;
+      }
+      .app-preloader__orbit {
+        position: absolute;
+        inset: 0;
+        border: 2px solid #d1fae5;
+        border-top-color: #10b981;
+        border-right-color: #f59e0b;
+        border-radius: 50%;
+        animation: gatherly-preload-spin 1.15s linear infinite;
+      }
+      .app-preloader__logo {
+        width: 46px;
+        height: 46px;
+        object-fit: contain;
+        animation: gatherly-preload-pulse 1.8s ease-in-out infinite;
+      }
+      @keyframes gatherly-preload-spin {
+        to { transform: rotate(360deg); }
+      }
+      @keyframes gatherly-preload-pulse {
+        0%, 100% { transform: scale(.94); opacity: .88; }
+        50% { transform: scale(1); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .app-preloader__orbit, .app-preloader__logo { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="app-preloader" role="status" aria-label="Loading Gatherly">
+        <span class="app-preloader__mark" aria-hidden="true">
+          <span class="app-preloader__orbit"></span>
+          <img class="app-preloader__logo" src="/brand/gatherly-logo.png" alt="" />
+        </span>
+        <span>Loading Gatherly…</span>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

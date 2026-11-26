@@ -1,0 +1,61 @@
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-brand: #1E3A8A;
+  --color-brand-strong: #172F70;
+  --color-on-brand: #ffffff;
+  --color-brand-soft: #e8eefc;
+  --color-brand-softest: #f4f7ff;
+  --color-accent: #F59E0B;
+  --color-accent-strong: #b96c00;
+  --color-accent-soft: #fff4d9;
+  --color-success: #10B981;
+  --color-surface: #ffffff;
+  --color-surface-muted: #F9FAFB;
+  --color-surface-raised: #ffffff;
+  --color-text: #172033;
+  --color-text-muted: #657084;
+  --color-border: #e2e7ef;
+  --color-focus: #F59E0B;
+  --color-danger: #b42318;
+  --color-danger-soft: #fff1f0;
+  --color-overlay: rgb(16 35 25 / 48%);
+  --shadow-card: 0 12px 32px rgb(22 64 40 / 7%);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-brand: #8da8f5;
+  --color-brand-strong: #b5c5ff;
+  --color-on-brand: #101a36;
+  --color-brand-soft: #202e55;
+  --color-brand-softest: #17213c;
+  --color-accent: #F5B942;
+  --color-accent-strong: #ffd27a;
+  --color-accent-soft: #403314;
+  --color-success: #34d399;
+  --color-surface: #111827;
+  --color-surface-muted: #0b1220;
+  --color-surface-raised: #172235;
+  --color-text: #edf2ff;
+  --color-text-muted: #aab5c8;
+  --color-border: #2c3a50;
+  --color-focus: #F5B942;
+  --color-danger: #ff938b;
+  --color-danger-soft: #411d1a;
+  --color-overlay: rgb(0 0 0 / 66%);
+  --shadow-card: 0 12px 32px rgb(0 0 0 / 20%);
+}
+
+:root {
+  --font-sans: Aptos, 'Segoe UI', sans-serif;
+  --font-display: 'Aptos Display', Aptos, 'Segoe UI', sans-serif;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+  --content-width: 76rem;
+  --sidebar-width: 16.5rem;
+  --topbar-height: 4.5rem;
+  --space-page: clamp(1.25rem, 3vw, 2.5rem);
+}

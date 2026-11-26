@@ -1,0 +1,33 @@
+
+.platform-owner-setup {
+  width: min(100%, 34rem);
+}
+
+.platform-owner-setup__hint {
+  margin: -0.35rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.platform-owner-setup__success {
+  display: grid;
+  justify-items: start;
+  gap: 0.85rem;
+}
+
+.platform-owner-setup__success h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 7vw, 2.25rem);
+}
+
+.platform-owner-setup__success p {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.platform-owner-setup__success .button {
+  margin-top: 0.5rem;
+}
