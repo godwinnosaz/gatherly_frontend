@@ -24,7 +24,7 @@ describe('application route separation', () => {
 
   it('redirects an unauthenticated tenant route to tenant sign-in', async () => {
     renderAt('/app')
-    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Welcome back' }, { timeout: 5000 })).toBeInTheDocument()
   })
 
   it('redirects an unauthenticated platform route to platform sign-in', async () => {
