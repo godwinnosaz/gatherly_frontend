@@ -194,10 +194,53 @@ function renderDashboard(role = 'super_admin') {
 function SetTenantUser({ role }: { role: string }) {
   const { setUser } = useTenantAuth()
   useEffect(() => {
+    const organizationPermissions = [
+      'members.view',
+      'members.create',
+      'members.update',
+      'members.followups.view',
+      'events.view',
+      'events.create',
+      'events.checkin',
+      'attendance.view',
+      'attendance.create',
+      'attendance.mark',
+      'finance.view',
+      'finance.transaction.create',
+      'finance.account.manage',
+      'budget.review',
+      'budget.approve',
+      'network.overview',
+      'reports.view',
+      'branches.view',
+      'departments.view',
+      'regions.view',
+    ]
+    const branchPermissions = [
+      'members.view',
+      'members.create',
+      'members.followups.view',
+      'attendance.mark',
+      'events.checkin',
+    ]
+    const financePermissions = ['finance.view', 'finance.transaction.create', 'finance.account.manage']
     setUser({
       role,
       name: 'Amina Yusuf',
       organization: { name: 'Gatherly Demo Organization' },
+      permissions: role === 'department_leader'
+        ? branchPermissions
+        : role === 'finance_officer'
+          ? financePermissions
+          : organizationPermissions,
+      active_assignment: {
+        assignment_id: 1,
+        role_key: role,
+        role_name: role,
+        dashboard_key: role === 'finance_officer' ? 'finance' : role === 'department_leader' ? 'department' : 'admin',
+        scope_type: role === 'department_leader' || role === 'finance_officer' ? 'branch' : 'tenant',
+        scope_id: role === 'department_leader' || role === 'finance_officer' ? 'branch-1' : '',
+      },
     })
   }, [role, setUser])
   return null
@@ -220,7 +263,7 @@ describe('organization dashboard', () => {
     setDefaultResponses()
     renderDashboard()
 
-    expect(await screen.findByRole('heading', { name: 'Welcome back, GDO' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Administration dashboard · GDO' })).toBeInTheDocument()
     expect(screen.getByText(/Gatherly Demo Organization/)).toBeInTheDocument()
     expect(await within(getMetricCard('Total members')).findByText('50')).toBeInTheDocument()
     expect(within(getMetricCard('Active members')).getByText('40')).toBeInTheDocument()
@@ -282,7 +325,7 @@ describe('organization dashboard', () => {
     await waitFor(() => expect(getMembershipReport).toHaveBeenCalled())
     vi.mocked(getMembershipReport).mockClear()
 
-    fireEvent.change(startDate, { target: { value: '2026-12-10' } })
+    fireEvent.change(startDate, { target: { value: '2026-12-20' } })
     fireEvent.change(endDate, { target: { value: '2026-12-01' } })
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -344,6 +387,20 @@ describe('organization dashboard', () => {
     expect(await screen.findByText('Total members')).toBeInTheDocument()
     expect(getFinanceSummary).not.toHaveBeenCalled()
     expect(screen.queryByRole('region', { name: 'Financial overview' })).not.toBeInTheDocument()
+  })
+
+  it('uses the finance dashboard template and skips unrelated member and event data', async () => {
+    setDefaultResponses()
+    renderDashboard('finance_officer')
+
+    expect(await screen.findByRole('heading', { name: 'Finance dashboard · GDO' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Financial overview' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Membership analytics' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Upcoming events' })).not.toBeInTheDocument()
+    expect(getMembers).not.toHaveBeenCalled()
+    expect(getMembershipReport).not.toHaveBeenCalled()
+    expect(getEventsReport).not.toHaveBeenCalled()
+    await waitFor(() => expect(getFinanceSummary).toHaveBeenCalledWith('branch-1'))
   })
 
   it('shows a real zero and retries a failed KPI instead of presenting a failed value as zero', async () => {

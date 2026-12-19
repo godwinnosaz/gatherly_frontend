@@ -2,9 +2,11 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../shared/components/Button'
 import { Input } from '../../shared/components/FormControls'
+import { apiBaseUrl } from '../../shared/api/api-client'
 import './platform-owner-setup.css'
 
-const SETUP_ENDPOINT = 'https://apiv.gatherly.com.ng/platform_owner_setup.php'
+const SETUP_ENDPOINT =
+  import.meta.env.VITE_PLATFORM_OWNER_SETUP_URL?.trim() || `${apiBaseUrl}/platform/initialSetup`
 
 interface SetupResponse {
   status?: boolean
@@ -13,7 +15,7 @@ interface SetupResponse {
     email?: string
     role?: string
   }
-  setup_endpoint_removed?: boolean
+  setup_locked?: boolean
   next_step?: string
 }
 
@@ -89,9 +91,9 @@ export function PlatformOwnerSetupPage() {
               <strong>{success.account?.email || 'osarogodwin17@gmail.com'}</strong>.
             </p>
             <p>
-              {success.setup_endpoint_removed
-                ? 'The temporary server setup endpoint removed itself successfully.'
-                : 'The temporary server setup endpoint could not remove itself. Ask your administrator to delete platform_owner_setup.php from the API web root immediately.'}
+              {success.setup_locked
+                ? 'Initial setup is now locked. The API will reject further first-owner setup attempts.'
+                : 'The API should be checked to confirm that first-owner setup is locked.'}
             </p>
             <Link className="button button--primary" to="/platform/login">
               Continue to Platform sign in
@@ -101,7 +103,7 @@ export function PlatformOwnerSetupPage() {
           <>
             <h1>Create the first Platform Owner</h1>
             <p className="auth-card__description">
-              This temporary setup is restricted to the initial platform account. The account
+              This one-time API setup is restricted to the first platform account. The account
               details are fixed; choose a strong password and enter the one-time setup key.
             </p>
 

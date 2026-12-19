@@ -7,9 +7,13 @@ import { ApiError } from '../../shared/api/api-error'
 import { platformTokenStore } from '../../shared/auth/token-store'
 import * as platformApi from './platform-admin-api'
 import { PlatformAdminsPage } from './PlatformAdminsPage'
+import { PlatformBillingPage } from './PlatformBillingPage'
+import { PlatformDiagnosticsPage } from './PlatformDiagnosticsPage'
+import { PlatformSupportPage } from './PlatformSupportPage'
 import { PlatformAuditLogsPage } from './PlatformAuditLogsPage'
 import { PlatformEntitlementsPage } from './PlatformEntitlementsPage'
 import { PlatformOverviewPage } from './PlatformOverviewPage'
+import { PlatformOrganizationsPage } from './PlatformOrganizationsPage'
 import type { PlatformProfile } from './platform-admin-api'
 
 const platformAdmin: PlatformProfile = {
@@ -19,7 +23,7 @@ const platformAdmin: PlatformProfile = {
   last_name: 'Admin',
   role: 'platform_admin',
   status: 'active',
-  permissions: ['platform.admins.read', 'platform.admins.manage', 'platform.audit.read', 'platform.entitlements.manage'],
+  permissions: ['platform.overview.read', 'platform.organizations.read', 'platform.organizations.suspend', 'platform.organizations.reactivate', 'platform.billing.read', 'platform.support.read', 'platform.support.manage', 'platform.diagnostics.read', 'platform.admins.read', 'platform.admins.manage', 'platform.audit.read', 'platform.entitlements.manage'],
 }
 
 function renderPlatformPage(page: React.ReactNode) {
@@ -42,16 +46,107 @@ afterEach(() => {
 })
 
 describe('platform administration pages', () => {
-  it('shows only verified platform capabilities and no invented overview metrics', async () => {
+  it('renders verified platform-wide overview metrics and company administration links', async () => {
     vi.spyOn(platformApi, 'getPlatformProfile').mockResolvedValue(platformAdmin)
+    vi.spyOn(platformApi, 'getPlatformOverview').mockResolvedValue({
+      organizations: { total_organizations: 12, active_organizations: 8, trial_organizations: 3, suspended_organizations: 1, completed_onboarding: 9, incomplete_onboarding: 3 },
+      members: { total_members: 420, active_members: 390 },
+      branches: { total_branches: 16, active_branches: 15 },
+      subscriptions: { total_subscriptions: 11, active_subscriptions: 7, trial_subscriptions: 3, past_due_subscriptions: 1, expired_subscriptions: 0, cancelled_subscriptions: 0 },
+      payments: { successful_payments: 18, successful_payment_value: 96000 },
+      estimated_monthly_recurring_revenue: 56000,
+      currency: 'NGN',
+      generated_at: '2026-12-19T12:00:00+01:00',
+    })
 
     renderPlatformPage(<PlatformOverviewPage />)
 
-    expect(await screen.findByText('Ada Admin')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Platform administrators' })).toHaveAttribute('href', '/platform/admins')
-    expect(screen.getByRole('link', { name: 'Administrative audit logs' })).toHaveAttribute('href', '/platform/audit-logs')
-    expect(screen.getByText(/does not expose a platform-wide organization directory/i)).toBeInTheDocument()
-    expect(screen.queryByText(/total organizations/i)).not.toBeInTheDocument()
+    expect(await screen.findByText('12')).toBeInTheDocument()
+    expect(screen.getByText('420')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Churches & organisations/ })).toHaveAttribute('href', '/platform/organizations')
+    expect(screen.getByRole('link', { name: /Platform administrators/ })).toHaveAttribute('href', '/platform/admins')
+    expect(screen.getByRole('link', { name: /Audit logs/ })).toHaveAttribute('href', '/platform/audit-logs')
+  })
+
+  it('lists onboarded churches with subscription, usage and detail links', async () => {
+    vi.spyOn(platformApi, 'getPlatformProfile').mockResolvedValue(platformAdmin)
+    vi.spyOn(platformApi, 'getPlatformOrganizations').mockResolvedValue({
+      items: [{
+        tenant_id: 'tenant-1', name: 'Grace Fellowship', slug: 'grace-fellowship', status: 'active',
+        ministry_type: 'Campus Fellowship', denomination: null, location: 'Benin City',
+        contact_email: 'office@example.test', contact_phone: null, website: null,
+        plan_key: 'growth', plan_name: 'Growth', subscription_status: 'active',
+        billing_frequency: 'monthly', trial_ends_at: null, current_period_ends_at: '2027-01-01',
+        user_count: 4, member_count: 250, branch_count: 2, parent_tenant_id: null,
+        onboarding_step: 5, onboarding_completed: 1, created_at: '2026-12-01', updated_at: '2026-12-02',
+      }],
+      pagination: { total: 1, limit: 25, offset: 0, has_more: false },
+    })
+
+    renderPlatformPage(<PlatformOrganizationsPage />)
+
+    expect(await screen.findByText('Grace Fellowship')).toBeInTheDocument()
+    expect(screen.getByText('Growth')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /View details/ })).toHaveAttribute('href', '/platform/organizations/tenant-1')
+  })
+
+  it('renders platform billing analytics from recorded transaction data', async () => {
+    vi.spyOn(platformApi, 'getPlatformProfile').mockResolvedValue(platformAdmin)
+    vi.spyOn(platformApi, 'getPlatformBillingAnalytics').mockResolvedValue({
+      summary: { total_transactions: 5, successful_transactions: 4, pending_transactions: 1, failed_transactions: 0, cancelled_transactions: 0, lifetime_successful_revenue: 40000, trailing_12_month_revenue: 40000 },
+      monthly_revenue: [{ month: '2026-12', transactions: 4, revenue: 40000 }],
+      plans: [{ plan_key: 'growth', plan_name: 'Growth', organisations: 4, active_subscriptions: 3, trial_subscriptions: 1, past_due_subscriptions: 0, estimated_monthly_recurring_revenue: 15000 }],
+      currency: 'NGN', generated_at: '2026-12-19T12:00:00+01:00', revenue_basis: 'Recorded successful payments',
+    })
+    renderPlatformPage(<PlatformBillingPage />)
+    expect(await screen.findByText('Lifetime successful revenue')).toBeInTheDocument()
+    expect(screen.getByText('Growth')).toBeInTheDocument()
+    expect(screen.getByText(/Recorded successful payments/)).toBeInTheDocument()
+  })
+
+  it('renders system diagnostics without exposing infrastructure secrets', async () => {
+    vi.spyOn(platformApi, 'getPlatformProfile').mockResolvedValue(platformAdmin)
+    vi.spyOn(platformApi, 'getPlatformDiagnostics').mockResolvedValue({
+      overall_status: 'healthy',
+      checks: {
+        api: { status: 'healthy', detail: 'Authenticated platform API responded.' },
+        database: { status: 'healthy' },
+        schema: { status: 'healthy', tables: { tenants: true, support_tickets: true }, missing_tables: [] },
+        runtime: { status: 'healthy', php_version: '8.3', environment: 'local', timezone: 'Africa/Lagos' },
+      },
+      generated_at: '2026-12-19T12:00:00+01:00',
+    })
+    renderPlatformPage(<PlatformDiagnosticsPage />)
+    expect(await screen.findByText('All checks operational')).toBeInTheDocument()
+    expect(screen.getByText('Database connectivity')).toBeInTheDocument()
+    expect(screen.getByText('Africa/Lagos')).toBeInTheDocument()
+  })
+
+  it('renders customer support queue and a private internal note conversation', async () => {
+    vi.spyOn(platformApi, 'getPlatformProfile').mockResolvedValue(platformAdmin)
+    vi.spyOn(platformApi, 'getPlatformSupportTickets').mockResolvedValue({
+      items: [{
+        ticket_id: 'tkt-1', tenant_id: 'tenant-1', organisation_name: 'Grace Fellowship',
+        subject: 'Unable to access reports', category: 'technical', priority: 'high', status: 'open',
+        assigned_platform_user_id: null, assignee_name: null, last_message_at: '2026-12-19',
+        created_at: '2026-12-19', updated_at: '2026-12-19', public_message_count: 1,
+      }],
+      pagination: { limit: 50, offset: 0, has_more: false },
+    })
+    vi.spyOn(platformApi, 'getPlatformSupportTicket').mockResolvedValue({
+      ticket_id: 'tkt-1', tenant_id: 'tenant-1', organisation_name: 'Grace Fellowship',
+      subject: 'Unable to access reports', category: 'technical', priority: 'high', status: 'open',
+      assigned_platform_user_id: null, assignee_name: null, last_message_at: '2026-12-19',
+      created_at: '2026-12-19', updated_at: '2026-12-19', public_message_count: 1,
+      contact_email: 'office@example.test', contact_phone: null,
+      messages: [{ message_id: 'msg-1', author_type: 'tenant', author_id: 'user-1', body: 'Our report page is not loading.', is_internal: 0, created_at: '2026-12-19' }],
+    })
+    vi.spyOn(platformApi, 'getPlatformAdmins').mockResolvedValue([])
+    vi.spyOn(platformApi, 'updatePlatformSupportTicket').mockResolvedValue(undefined)
+    renderPlatformPage(<PlatformSupportPage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Unable to access reports/ }))
+    expect(await screen.findByText('Our report page is not loading.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Keep this message internal/)).toBeChecked()
   })
 
   it('surfaces an unauthorized platform profile response', async () => {
@@ -133,7 +228,7 @@ describe('platform administration pages', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirm permission change' }))
     await screen.findByRole('status')
-    expect(grantPermission).toHaveBeenCalledWith('platform-admin-2', 'platform.admins.read')
+    expect(grantPermission).toHaveBeenCalledWith('platform-admin-2', 'platform.overview.read')
   })
 
   it('prevents duplicate platform-account creation while the request is pending', async () => {

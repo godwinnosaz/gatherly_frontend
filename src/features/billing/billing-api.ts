@@ -296,7 +296,10 @@ function parsePlan(value: unknown): BillingPlan {
     monthly_price: asAmount(plan.monthly_price, 'monthly price'),
     annual_price: asAmount(plan.annual_price, 'annual price'),
     annual_discount_percentage: asAmount(plan.annual_discount_percentage, 'annual discount'),
-    member_limit: asCount(plan.member_limit, 'plan member limit', true),
+    // The live API uses 0 to mean an unlimited member allowance.
+    member_limit: plan.member_limit === 0 || plan.member_limit === '0'
+      ? null
+      : asCount(plan.member_limit, 'plan member limit', true),
     additional_branch_limit: asCount(plan.additional_branch_limit, 'additional branch limit', true),
     branch_limit: asCount(plan.branch_limit, 'plan branch limit', true),
     features: features as string[],
@@ -425,7 +428,8 @@ function parseSubscriptionStatus(value: unknown): SubscriptionStatus {
       })()
 
   return {
-    subscription_id: asString(status.subscription_id, 'subscription ID'),
+    // The API's safe fallback for a tenant without a subscription has an empty ID.
+    subscription_id: optionalString(status.subscription_id) ?? '',
     tenant_id: asString(status.tenant_id, 'subscription tenant ID'),
     plan_key: asString(status.plan_key ?? status.plan_id, 'subscription plan key'),
     plan_name: asString(status.plan_name, 'subscription plan name'),

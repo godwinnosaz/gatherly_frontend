@@ -6,6 +6,7 @@ import { RequireTenantAuth } from './route-guards/RequireTenantAuth'
 import { PlatformLayout } from '../layouts/PlatformLayout'
 import { PublicLayout } from '../layouts/PublicLayout'
 import { TenantLayout } from '../layouts/TenantLayout'
+import { BillingPageBoundary } from '../features/billing/BillingPageBoundary'
 import { LoadingIndicator } from '../shared/components/Feedback'
 import {
   AttendancePage,
@@ -20,13 +21,19 @@ import {
   OrganizationStructurePage,
   PlatformAdminsPage,
   PlatformAuditLogsPage,
+  PlatformBillingPage,
+  PlatformDiagnosticsPage,
+  PlatformSupportPage,
   PlatformEntitlementsPage,
   PlatformOverviewPage,
+  PlatformOrganizationsPage,
   PlatformOwnerSetupPage,
   PublicEventPage,
   PublicHomePage,
   ReportsPage,
   SettingsPage,
+  SupportPage,
+  RolesManagementPage,
   TenantWorkspaceDestination,
 } from './lazy-pages'
 
@@ -84,11 +91,13 @@ export const appRouteObjects = [
           { path: 'attendance', element: withRouteFallback(<AttendancePage />) },
           { path: 'attendance/:sessionId', element: withRouteFallback(<AttendancePage />) },
           { path: 'finance', element: withRouteFallback(<FinancePage />) },
-          { path: 'billing', element: withRouteFallback(<BillingPage />) },
+          { path: 'billing', element: withRouteFallback(<BillingPageBoundary><BillingPage /></BillingPageBoundary>) },
           { path: 'engagement', element: withRouteFallback(<EngagementPage />) },
           { path: 'communications', element: withRouteFallback(<CommunicationsPage />) },
           { path: 'reports', element: withRouteFallback(<ReportsPage />) },
           { path: 'settings', element: withRouteFallback(<SettingsPage />) },
+          { path: 'support', element: withRouteFallback(<SupportPage />) },
+          { path: 'roles', element: withRouteFallback(<RolesManagementPage />) },
         ],
       },
     ],
@@ -102,6 +111,11 @@ export const appRouteObjects = [
         children: [
           { index: true, element: withRouteFallback(<PlatformOverviewPage />) },
           { path: 'foundation', element: <Navigate to="/platform" replace /> },
+          { path: 'organizations', element: withRouteFallback(<PlatformOrganizationsPage />) },
+          { path: 'organizations/:tenantId', element: withRouteFallback(<PlatformOrganizationsPage />) },
+          { path: 'billing', element: withRouteFallback(<PlatformBillingPage />) },
+          { path: 'support', element: withRouteFallback(<PlatformSupportPage />) },
+          { path: 'diagnostics', element: withRouteFallback(<PlatformDiagnosticsPage />) },
           { path: 'admins', element: withRouteFallback(<PlatformAdminsPage />) },
           { path: 'audit-logs', element: withRouteFallback(<PlatformAuditLogsPage />) },
           { path: 'entitlements', element: withRouteFallback(<PlatformEntitlementsPage />) },

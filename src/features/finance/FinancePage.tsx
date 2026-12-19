@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { ApiError } from '../../shared/api/api-error'
 import { useTenantAuth } from '../../shared/auth/AuthProviders'
+import { hasAnyTenantPermission, hasTenantPermission } from '../../shared/auth/tenant-access'
 import { Badge } from '../../shared/components/Badge'
 import { Button } from '../../shared/components/Button'
 import { EmptyState, ErrorState, LoadingIndicator } from '../../shared/components/Feedback'
@@ -46,15 +47,6 @@ import {
 } from './finance-api'
 
 const pageSize = 25
-const financeRoles = ['super_admin', 'pastor', 'fellowship_admin', 'president', 'finance_officer']
-const transactionCreateRoles = ['super_admin', 'pastor', 'fellowship_admin', 'finance_officer']
-const budgetCreateRoles = [
-  ...financeRoles,
-  'secretary',
-  'unit_head',
-  'department_leader',
-]
-const budgetListRoles = [...financeRoles, 'secretary']
 
 const amountSchema = z
   .string()
@@ -336,11 +328,10 @@ function BudgetForm({
 export function FinancePage() {
   const queryClient = useQueryClient()
   const { user } = useTenantAuth()
-  const role = typeof user?.role === 'string' ? user.role : ''
-  const canViewFinance = financeRoles.includes(role)
-  const canCreateTransaction = transactionCreateRoles.includes(role)
-  const canCreateBudget = budgetCreateRoles.includes(role)
-  const canListBudgets = budgetListRoles.includes(role)
+  const canViewFinance = hasTenantPermission(user, 'finance.view')
+  const canCreateTransaction = hasTenantPermission(user, 'finance.transaction.create')
+  const canCreateBudget = hasTenantPermission(user, 'budget.create')
+  const canListBudgets = hasAnyTenantPermission(user, 'finance.view', 'budget.review', 'budget.approve')
   const userId = typeof user?.user_id === 'string' ? user.user_id : ''
   const [dates] = useState(initialDates)
   const [page, setPage] = useState(1)
@@ -552,12 +543,12 @@ export function FinancePage() {
   )
   const canReviewSelected = Boolean(
     currentBudget &&
-    ['super_admin', 'fellowship_admin', 'secretary'].includes(role) &&
+    hasTenantPermission(user, 'budget.review') &&
     ['draft', 'submitted'].includes(currentBudget.status),
   )
   const canFinalizeSelected = Boolean(
     currentBudget &&
-    ['super_admin', 'president'].includes(role) &&
+    hasTenantPermission(user, 'budget.approve') &&
     !['approved', 'declined'].includes(currentBudget.status),
   )
   const canViewSelectedBudget = Boolean(

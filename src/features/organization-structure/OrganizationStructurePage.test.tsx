@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TenantAuthProvider, useTenantAuth } from '../../shared/auth/AuthProviders'
+import { createTenantTestUser } from '../../test/tenant-user'
 import {
   getBranches,
   getDepartments,
@@ -52,7 +53,7 @@ function renderStructure(path = '/app/structure/branches') {
 function SetTenantRole() {
   const { setUser } = useTenantAuth()
   useEffect(() => {
-    setUser({ role: 'super_admin' })
+    setUser(createTenantTestUser('super_admin'))
   }, [setUser])
   return null
 }

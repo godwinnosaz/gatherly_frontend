@@ -19,6 +19,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ApiError } from '../../shared/api/api-error'
 import { useTenantAuth } from '../../shared/auth/AuthProviders'
+import { hasAnyTenantPermission, hasTenantPermission, isOrganizationWideTenantUser } from '../../shared/auth/tenant-access'
 import { Badge } from '../../shared/components/Badge'
 import { Button } from '../../shared/components/Button'
 import { EmptyState, ErrorState, LoadingIndicator } from '../../shared/components/Feedback'
@@ -208,10 +209,9 @@ function InlineError({ error, onRetry }: { error: unknown; onRetry: () => void }
 export function MembersPage() {
   const queryClient = useQueryClient()
   const { user } = useTenantAuth()
-  const role = typeof user?.role === 'string' ? user.role : ''
-  const isOrganizationWide = ['platform_admin', 'super_admin', 'pastor'].includes(role)
-  const canCreateOrEdit = ['super_admin', 'fellowship_admin'].includes(role)
-  const canAssignBranch = ['super_admin', 'fellowship_admin', 'fellowship_coordinator'].includes(role)
+  const isOrganizationWide = isOrganizationWideTenantUser(user)
+  const canCreateOrEdit = hasAnyTenantPermission(user, 'members.create', 'members.update')
+  const canAssignBranch = hasTenantPermission(user, 'branches.assign')
 
   const [branchId, setBranchId] = useState('')
   const [status, setStatus] = useState<MemberStatus | 'all'>('all')

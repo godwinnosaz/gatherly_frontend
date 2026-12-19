@@ -15,6 +15,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { ApiError } from '../../shared/api/api-error'
 import { useTenantAuth } from '../../shared/auth/AuthProviders'
+import { hasAnyTenantPermission } from '../../shared/auth/tenant-access'
 import { Badge } from '../../shared/components/Badge'
 import { Button } from '../../shared/components/Button'
 import { EmptyState, ErrorState, LoadingIndicator } from '../../shared/components/Feedback'
@@ -174,8 +175,7 @@ export function AttendancePage() {
   const [searchParams] = useSearchParams()
   const linkedEventId = searchParams.get('eventId') ?? ''
   const { user } = useTenantAuth()
-  const role = typeof user?.role === 'string' ? user.role : ''
-  const canManageAttendance = ['super_admin', 'pastor'].includes(role)
+  const canManageAttendance = hasAnyTenantPermission(user, 'attendance.view', 'attendance.create', 'attendance.mark')
   const [page, setPage] = useState(1)
   const [createOpen, setCreateOpen] = useState(Boolean(linkedEventId))
   const [memberSearchInput, setMemberSearchInput] = useState('')

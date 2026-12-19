@@ -15,6 +15,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../shared/api/api-error'
 import { useTenantAuth } from '../../shared/auth/AuthProviders'
+import { hasAnyTenantPermission, hasTenantPermission } from '../../shared/auth/tenant-access'
 import { Badge } from '../../shared/components/Badge'
 import { Button } from '../../shared/components/Button'
 import { EmptyState, ErrorState, LoadingIndicator } from '../../shared/components/Feedback'
@@ -166,13 +167,12 @@ export function OrganizationStructurePage() {
   const activeSection = getSection(location.pathname)
   const queryClient = useQueryClient()
   const { user } = useTenantAuth()
-  const role = typeof user?.role === 'string' ? user.role : ''
-  const isOrganizationAdmin = role === 'super_admin' || role === 'fellowship_admin'
-  const canCreateBranches = role === 'super_admin'
-  const canManageRegions = ['super_admin', 'pastor', 'platform_admin'].includes(role)
-  const canManageDepartments = isOrganizationAdmin
-  const canAssignLeadership = ['super_admin', 'fellowship_admin', 'fellowship_coordinator'].includes(role)
-  const canAssignRegionalLeadership = ['super_admin', 'pastor', 'platform_admin'].includes(role)
+  const isOrganizationAdmin = hasAnyTenantPermission(user, 'branches.manage', 'departments.manage')
+  const canCreateBranches = hasTenantPermission(user, 'branches.manage')
+  const canManageRegions = hasTenantPermission(user, 'regions.manage')
+  const canManageDepartments = hasTenantPermission(user, 'departments.manage')
+  const canAssignLeadership = hasTenantPermission(user, 'branches.assign')
+  const canAssignRegionalLeadership = hasTenantPermission(user, 'regions.assign_supervisor')
   const needsBranches = ['overview', 'branches', 'regions', 'leadership'].includes(activeSection)
   const needsRegions = ['overview', 'branches', 'regions', 'leadership'].includes(activeSection)
   const needsDepartments = ['overview', 'departments', 'leadership'].includes(activeSection)
@@ -960,9 +960,7 @@ function RegionsSection({
   onCloseDetails: () => void
 }) {
   const { user } = useTenantAuth()
-  const canManage = ['super_admin', 'pastor', 'platform_admin'].includes(
-    typeof user?.role === 'string' ? user.role : '',
-  )
+  const canManage = hasTenantPermission(user, 'regions.manage')
   if (error) {
     return error instanceof ApiError && error.statusCode === 403 ? (
       <ErrorState message="Your account is not authorized to view organization regions." />
@@ -1141,9 +1139,8 @@ function DepartmentsSection({
   onRetry: () => void
 }) {
   const { user } = useTenantAuth()
-  const role = typeof user?.role === 'string' ? user.role : ''
-  const canManage = ['super_admin', 'fellowship_admin'].includes(role)
-  const canDeactivate = role === 'super_admin'
+  const canManage = hasTenantPermission(user, 'departments.manage')
+  const canDeactivate = hasTenantPermission(user, 'departments.manage')
   if (error) return <InlineQueryError error={error} onRetry={onRetry} />
   return (
     <div className="structure-stack">

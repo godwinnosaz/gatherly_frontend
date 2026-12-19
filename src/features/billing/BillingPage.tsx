@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../shared/api/api-error'
 import { useTenantAuth } from '../../shared/auth/AuthProviders'
+import { hasTenantPermission } from '../../shared/auth/tenant-access'
 import { Badge } from '../../shared/components/Badge'
 import { Button } from '../../shared/components/Button'
 import { EmptyState, ErrorState, LoadingIndicator } from '../../shared/components/Feedback'
@@ -44,16 +45,6 @@ import {
   useBillingStatus,
   useNetworkBilling,
 } from './use-billing'
-
-const billingViewRoles = [
-  'super_admin',
-  'pastor',
-  'fellowship_admin',
-  'fellowship_coordinator',
-  'platform_admin',
-]
-const billingManageRoles = ['super_admin', 'fellowship_admin', 'platform_admin']
-const networkManageRoles = ['super_admin', 'fellowship_coordinator', 'platform_admin']
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return 'Not provided by the API'
@@ -711,10 +702,9 @@ export function BillingPage() {
   const queryClient = useQueryClient()
   const { user } = useTenantAuth()
   const [searchParams] = useSearchParams()
-  const role = typeof user?.role === 'string' ? user.role : ''
-  const canView = billingViewRoles.includes(role)
-  const canManage = billingManageRoles.includes(role)
-  const canManageNetwork = networkManageRoles.includes(role)
+  const canView = hasTenantPermission(user, 'billing.view')
+  const canManage = hasTenantPermission(user, 'billing.manage')
+  const canManageNetwork = hasTenantPermission(user, 'billing.network.manage')
   const plansQuery = useBillingPlans(canView)
   const statusQuery = useBillingStatus(canView)
   const entitlementsQuery = useBillingEntitlements(canView)

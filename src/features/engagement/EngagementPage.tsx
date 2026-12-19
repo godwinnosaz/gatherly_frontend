@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../shared/api/api-error'
 import { useTenantAuth } from '../../shared/auth/AuthProviders'
+import { hasTenantPermission, isOrganizationWideTenantUser } from '../../shared/auth/tenant-access'
 import { Badge } from '../../shared/components/Badge'
 import { Button } from '../../shared/components/Button'
 import { EmptyState, ErrorState, LoadingIndicator } from '../../shared/components/Feedback'
@@ -36,11 +37,6 @@ import {
 } from './engagement-api'
 import { useAnnouncements, useFollowUpCampaigns, useNotifications } from './use-engagement'
 
-const followUpViewRoles = ['super_admin', 'pastor', 'fellowship_admin', 'department_leader']
-const followUpCreateRoles = ['super_admin', 'pastor', 'fellowship_admin']
-const followUpUpdateRoles = ['super_admin', 'pastor', 'fellowship_admin']
-const followUpArchiveRoles = ['super_admin', 'fellowship_admin']
-const organizationWideRoles = ['platform_admin', 'super_admin', 'pastor']
 const campaignStatuses: FollowUpStatus[] = ['draft', 'active', 'paused', 'completed', 'archived']
 const campaignTriggers: FollowUpTrigger[] = [
   'manual',
@@ -226,13 +222,13 @@ function NotificationCard({
   )
 }
 
-function FollowUpsPanel({ role }: { role: string }) {
+function FollowUpsPanel({ user }: { user: Record<string, unknown> | null }) {
   const queryClient = useQueryClient()
-  const canView = followUpViewRoles.includes(role)
-  const canCreate = followUpCreateRoles.includes(role)
-  const canUpdate = followUpUpdateRoles.includes(role)
-  const canArchive = followUpArchiveRoles.includes(role)
-  const requiresBranch = !organizationWideRoles.includes(role)
+  const canView = hasTenantPermission(user, 'members.followups.view')
+  const canCreate = hasTenantPermission(user, 'members.followups.create')
+  const canUpdate = hasTenantPermission(user, 'members.followups.update')
+  const canArchive = hasTenantPermission(user, 'members.followups.delete')
+  const requiresBranch = !isOrganizationWideTenantUser(user)
   const [branchId, setBranchId] = useState('')
   const [status, setStatus] = useState<FollowUpStatus | 'all'>('all')
   const [page, setPage] = useState(1)
@@ -273,7 +269,7 @@ function FollowUpsPanel({ role }: { role: string }) {
     canView && (!requiresBranch || Boolean(branchId)),
   )
   const selectedCampaign = campaignsQuery.data?.campaigns.find((campaign) => campaign.campaign_id === selectedId) ?? null
-  const hideOrgWideDetails = role === 'department_leader' && selectedCampaign?.branch_id === null
+  const hideOrgWideDetails = requiresBranch && selectedCampaign?.branch_id === null
   const detailsQuery = useQuery({
     queryKey: [...followUpsQueryKey, 'detail', selectedId, branchId],
     queryFn: () => getFollowUpCampaign(selectedId, branchId),
@@ -322,7 +318,7 @@ function FollowUpsPanel({ role }: { role: string }) {
     },
     onError: (error) => setActionError(errorText(error)),
   })
-  const branchScopedCampaigns = requiresBranch && role === 'department_leader'
+  const branchScopedCampaigns = requiresBranch
     ? (campaignsQuery.data?.campaigns ?? []).filter((campaign) => campaign.branch_id === branchId)
     : campaignsQuery.data?.campaigns ?? []
   const campaigns = branchScopedCampaigns.filter((campaign) =>
@@ -824,7 +820,7 @@ function CampaignDetailsPanel({ details }: { details: FollowUpCampaignDetails })
 
 export function EngagementPage() {
   const { user } = useTenantAuth()
-  const role = typeof user?.role === 'string' ? user.role : ''
+  const canViewFollowUps = hasTenantPermission(user, 'members.followups.view')
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const tab = requestedTab === 'announcements' || requestedTab === 'follow-ups'
@@ -848,14 +844,14 @@ export function EngagementPage() {
         <button aria-current={tab === 'announcements' ? 'page' : undefined} onClick={() => selectTab('announcements')} type="button">
           Announcements{announcementsQuery.data ? ` (${announcementsQuery.data.length})` : ''}
         </button>
-        {followUpViewRoles.includes(role) ? (
+        {canViewFollowUps ? (
           <button aria-current={tab === 'follow-ups' ? 'page' : undefined} onClick={() => selectTab('follow-ups')} type="button">Follow-up campaigns</button>
         ) : null}
       </nav>
       {tab === 'announcements' ? <AnnouncementPanel /> : null}
       {tab === 'notifications' ? <NotificationsPanel /> : null}
-      {tab === 'follow-ups' && followUpViewRoles.includes(role) ? <FollowUpsPanel role={role} /> : null}
-      {tab === 'follow-ups' && !followUpViewRoles.includes(role) ? (
+      {tab === 'follow-ups' && canViewFollowUps ? <FollowUpsPanel user={user} /> : null}
+      {tab === 'follow-ups' && !canViewFollowUps ? (
         <section className="engagement-panel">
           <ErrorState title="Follow-up access restricted" message="Your organization role is not permitted to view follow-up campaign records." />
         </section>

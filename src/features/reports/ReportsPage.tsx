@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { BarChart3, Building2, CalendarDays, Coins, HeartHandshake, UsersRound } from 'lucide-react'
 import { ApiError } from '../../shared/api/api-error'
 import { useTenantAuth } from '../../shared/auth/AuthProviders'
+import { hasAnyTenantPermission, hasTenantPermission, isOrganizationWideTenantUser } from '../../shared/auth/tenant-access'
 import { Badge } from '../../shared/components/Badge'
 import { Button } from '../../shared/components/Button'
 import { EmptyState, ErrorState, LoadingIndicator } from '../../shared/components/Feedback'
@@ -34,13 +35,6 @@ import {
 } from './use-reports'
 
 type ReportTab = 'members' | 'attendance' | 'events' | 'finance' | 'branches' | 'engagement'
-
-const organizationReportRoles = ['platform_admin', 'super_admin', 'pastor']
-const attendanceReportRoles = ['super_admin', 'pastor']
-const financeReportRoles = ['super_admin', 'pastor', 'fellowship_admin', 'president', 'finance_officer']
-const branchReportRoles = ['super_admin', 'pastor', 'fellowship_coordinator']
-const followUpReportRoles = ['super_admin', 'pastor', 'fellowship_admin', 'department_leader']
-const branchWideRoles = ['platform_admin', 'super_admin', 'pastor']
 
 const reportTabs: Array<{ id: ReportTab; label: string; icon: ReactNode }> = [
   { id: 'members', label: 'Members', icon: <UsersRound aria-hidden="true" size={16} /> },
@@ -529,9 +523,9 @@ function EventsReportPanel() {
   )
 }
 
-function FinanceReportPanel({ role }: { role: string }) {
-  const canView = financeReportRoles.includes(role)
-  const requiresBranch = !branchWideRoles.includes(role)
+function FinanceReportPanel({ user }: { user: Record<string, unknown> | null }) {
+  const canView = hasTenantPermission(user, 'finance.view')
+  const requiresBranch = !isOrganizationWideTenantUser(user)
   const branchesQuery = useReportBranches(canView)
   const categoriesQuery = useReportFinanceCategories(canView)
   const accountsQuery = useReportFinanceAccounts(canView && !requiresBranch)
@@ -711,8 +705,8 @@ function FinanceReportPanel({ role }: { role: string }) {
   )
 }
 
-function BranchReportPanel({ role }: { role: string }) {
-  const canView = branchReportRoles.includes(role)
+function BranchReportPanel({ user }: { user: Record<string, unknown> | null }) {
+  const canView = hasAnyTenantPermission(user, 'network.overview', 'branches.view')
   const query = useBranchOverview(canView)
   const overview = query.data
   const branches = overview?.branches ?? []
@@ -792,10 +786,10 @@ function BranchReportPanel({ role }: { role: string }) {
   )
 }
 
-function EngagementReportPanel({ role }: { role: string }) {
-  const canViewCampaigns = followUpReportRoles.includes(role)
-  const canViewUsage = ['super_admin', 'pastor'].includes(role)
-  const requiresBranch = canViewCampaigns && !branchWideRoles.includes(role)
+function EngagementReportPanel({ user }: { user: Record<string, unknown> | null }) {
+  const canViewCampaigns = hasTenantPermission(user, 'members.followups.view')
+  const canViewUsage = hasTenantPermission(user, 'reports.view')
+  const requiresBranch = canViewCampaigns && !isOrganizationWideTenantUser(user)
   const branchesQuery = useReportBranches(canViewCampaigns)
   const [branchId, setBranchId] = useState('')
   const [status, setStatus] = useState<FollowUpStatus | 'all'>('all')
@@ -1035,20 +1029,18 @@ function EngagementReportPanel({ role }: { role: string }) {
 
 export function ReportsPage() {
   const { user } = useTenantAuth()
-  const role = typeof user?.role === 'string' ? user.role : ''
   const tabs = reportTabs.filter((tab) => {
     switch (tab.id) {
       case 'members':
-      case 'events':
-        return organizationReportRoles.includes(role)
       case 'attendance':
-        return attendanceReportRoles.includes(role)
+      case 'events':
+        return hasTenantPermission(user, 'reports.view')
       case 'finance':
-        return financeReportRoles.includes(role)
+        return hasTenantPermission(user, 'finance.view')
       case 'branches':
-        return branchReportRoles.includes(role)
+        return hasAnyTenantPermission(user, 'network.overview', 'branches.view')
       case 'engagement':
-        return followUpReportRoles.includes(role) || ['super_admin', 'pastor'].includes(role)
+        return hasAnyTenantPermission(user, 'members.followups.view', 'reports.view')
     }
   })
   const [selectedTab, setSelectedTab] = useState<ReportTab | ''>('')
@@ -1091,9 +1083,9 @@ export function ReportsPage() {
             {activeTab === 'members' ? <MembersReport /> : null}
             {activeTab === 'attendance' ? <AttendanceReport /> : null}
             {activeTab === 'events' ? <EventsReportPanel /> : null}
-            {activeTab === 'finance' ? <FinanceReportPanel role={role} /> : null}
-            {activeTab === 'branches' ? <BranchReportPanel role={role} /> : null}
-            {activeTab === 'engagement' ? <EngagementReportPanel role={role} /> : null}
+            {activeTab === 'finance' ? <FinanceReportPanel user={user} /> : null}
+            {activeTab === 'branches' ? <BranchReportPanel user={user} /> : null}
+            {activeTab === 'engagement' ? <EngagementReportPanel user={user} /> : null}
           </div>
         </>
       ) : (

@@ -48,6 +48,21 @@ function objectRecord(value: unknown): Record<string, unknown> | null {
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
+function dashboardTemplateName(key: string): string {
+  const names: Record<string, string> = {
+    general: 'General workspace',
+    admin: 'Administration dashboard',
+    pastoral: 'Pastoral dashboard',
+    leadership: 'Leadership dashboard',
+    administration: 'Administration dashboard',
+    finance: 'Finance dashboard',
+    department: 'Department dashboard',
+    member: 'Member dashboard',
+    network: 'Network dashboard',
+  }
+  return names[key] ?? 'General workspace'
+}
+
 function organizationInitials(name: string): string {
   const ignoredWords = new Set(['a', 'an', 'and', 'of', 'the', 'for', 'in', 'on'])
   const words = name.trim().split(/\s+/).filter((word) => word && !ignoredWords.has(word.toLowerCase()))
@@ -366,11 +381,9 @@ export function DashboardPage() {
   return (
     <div className="dashboard-page">
       <PageHeader
-        title={`Welcome back, ${organizationMark}`}
+        title={`${dashboardTemplateName(dashboard.dashboardKey)} · ${organizationMark}`}
         description={
-          organizationName
-            ? `${organizationName} · ${initialDates.currentDate}`
-            : `Your organization · ${initialDates.currentDate}`
+          `${dashboardTemplateName(dashboard.dashboardKey)} · ${organizationName || 'Your organization'} · ${initialDates.currentDate}`
         }
         action={
           <Button
@@ -425,6 +438,8 @@ export function DashboardPage() {
       </section>
 
       <section aria-label="Organization statistics" className="dashboard-metrics">
+        {dashboard.canViewMembers ? (
+          <>
         <MetricCard
           description={dashboard.branchContextId ? 'In the selected branch' : 'Across the organization'}
           error={totalMembersUnavailable}
@@ -465,6 +480,9 @@ export function DashboardPage() {
           }
           value={dashboard.activeMembersQuery.data?.pagination.total}
         />
+          </>
+        ) : null}
+        {dashboard.canViewBranches ? (
         <MetricCard
           description="Branches visible to this account"
           error={dashboard.branchesQuery.error}
@@ -474,6 +492,8 @@ export function DashboardPage() {
           title="Accessible branches"
           value={dashboard.branchesQuery.data?.length}
         />
+        ) : null}
+        {dashboard.canViewDepartments ? (
         <MetricCard
           description="Departments in your organization"
           error={dashboard.departmentsQuery.error}
@@ -483,7 +503,8 @@ export function DashboardPage() {
           title="Departments"
           value={dashboard.departmentsQuery.data?.length}
         />
-        {dashboard.canLoadOrganizationReports ? (
+        ) : null}
+        {dashboard.showEvents ? (
           <MetricCard
             description="Events scheduled for today or later"
             error={dashboard.eventsReportQuery.error}
@@ -494,7 +515,7 @@ export function DashboardPage() {
             value={dashboard.eventsReportQuery.data?.upcoming_events_count}
           />
         ) : null}
-        {dashboard.canViewFinance ? (
+        {dashboard.showFinance ? (
           <MetricCard
             description="Recorded income minus expenditure"
             error={financeUnavailable}
@@ -507,6 +528,7 @@ export function DashboardPage() {
         ) : null}
       </section>
 
+      {dashboard.canViewMembers || dashboard.canCreateMembers || dashboard.canManageBranches || dashboard.canManageDepartments || dashboard.canCreateEvent ? (
       <section aria-label="Quick actions" className="card card--padded dashboard-quick-actions">
         <div className="dashboard-panel__heading">
           <div>
@@ -515,21 +537,23 @@ export function DashboardPage() {
           </div>
         </div>
         <div className="dashboard-quick-actions__links">
-          <Link className="button button--secondary" to="/app/members">
-            <UsersRound aria-hidden="true" size={16} />
-            Manage members
-          </Link>
-          {['super_admin', 'fellowship_admin'].includes(dashboard.role) ? (
-            <>
-              <Link className="button button--secondary" to="/app/structure/branches">
-                <Building2 aria-hidden="true" size={16} />
-                Manage branches
-              </Link>
-              <Link className="button button--secondary" to="/app/structure/departments">
-                <UsersRound aria-hidden="true" size={16} />
-                Manage departments
-              </Link>
-            </>
+          {dashboard.canViewMembers || dashboard.canCreateMembers ? (
+            <Link className="button button--secondary" to="/app/members">
+              <UsersRound aria-hidden="true" size={16} />
+              Manage members
+            </Link>
+          ) : null}
+          {dashboard.canManageBranches ? (
+            <Link className="button button--secondary" to="/app/structure/branches">
+              <Building2 aria-hidden="true" size={16} />
+              Manage branches
+            </Link>
+          ) : null}
+          {dashboard.canManageDepartments ? (
+            <Link className="button button--secondary" to="/app/structure/departments">
+              <UsersRound aria-hidden="true" size={16} />
+              Manage departments
+            </Link>
           ) : null}
           {dashboard.canCreateEvent ? (
             <Button className="dashboard-quick-action" onClick={() => setCreateEventOpen(true)} type="button" variant="secondary">
@@ -539,6 +563,7 @@ export function DashboardPage() {
           ) : null}
         </div>
       </section>
+      ) : null}
 
       {createEventOpen ? (
         <CreateEventForm
@@ -549,6 +574,7 @@ export function DashboardPage() {
       ) : null}
 
       <div className="dashboard-grid">
+        {dashboard.showMembershipAnalytics ? (
         <section aria-label="Membership analytics" className="card card--padded dashboard-panel">
           <div className="dashboard-panel__heading">
             <div>
@@ -625,7 +651,9 @@ export function DashboardPage() {
             <p className="dashboard-unavailable">Membership analytics are unavailable.</p>
           )}
         </section>
+        ) : null}
 
+        {dashboard.showStructureOverview ? (
         <section aria-label="Branch and department overview" className="card card--padded dashboard-panel">
           <div className="dashboard-panel__heading">
             <div>
@@ -714,9 +742,10 @@ export function DashboardPage() {
             </p>
           )}
         </section>
+        ) : null}
       </div>
 
-      {dashboard.canLoadOrganizationReports ? (
+      {dashboard.showEvents ? (
         <section aria-label="Upcoming events" className="card card--padded dashboard-panel dashboard-events">
           <div className="dashboard-panel__heading">
             <div>
@@ -795,7 +824,7 @@ export function DashboardPage() {
         </section>
       ) : null}
 
-      {dashboard.canViewAttendance ? (
+      {dashboard.showAttendance ? (
         <section aria-label="Attendance overview" className="card card--padded dashboard-panel">
           <div className="dashboard-panel__heading">
             <div>
@@ -825,7 +854,7 @@ export function DashboardPage() {
         </section>
       ) : null}
 
-      {dashboard.canViewFinance ? (
+      {dashboard.showFinance ? (
         <section aria-label="Financial overview" className="card card--padded dashboard-panel">
           <div className="dashboard-panel__heading">
             <div>

@@ -1,4 +1,4 @@
-import { House, Menu, ScrollText, ShieldCheck, UsersRound, WalletCards, X } from 'lucide-react'
+import { Activity, BarChart3, Building2, House, LifeBuoy, Menu, ScrollText, ShieldCheck, UsersRound, WalletCards, X } from 'lucide-react'
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { ThemeSwitcher } from '../shared/components/ThemeSwitcher'
@@ -13,6 +13,26 @@ export function PlatformLayout() {
   const profile = profileQuery.data
   const navigation = [
     { to: '/platform', label: 'Platform overview', icon: <House aria-hidden="true" size={18} />, end: true },
+    ...(profile && hasPlatformPermission(profile, 'platform.organizations.read') ? [{
+      to: '/platform/organizations',
+      label: 'Churches & organisations',
+      icon: <Building2 aria-hidden="true" size={18} />,
+    }] : []),
+    ...(profile && hasPlatformPermission(profile, 'platform.billing.read') ? [{
+      to: '/platform/billing',
+      label: 'Revenue & billing',
+      icon: <BarChart3 aria-hidden="true" size={18} />,
+    }] : []),
+    ...(profile && hasPlatformPermission(profile, 'platform.support.read') ? [{
+      to: '/platform/support',
+      label: 'Customer support',
+      icon: <LifeBuoy aria-hidden="true" size={18} />,
+    }] : []),
+    ...(profile && hasPlatformPermission(profile, 'platform.diagnostics.read') ? [{
+      to: '/platform/diagnostics',
+      label: 'System health',
+      icon: <Activity aria-hidden="true" size={18} />,
+    }] : []),
     ...(profile && (
       hasPlatformPermission(profile, 'platform.admins.read')
       || hasPlatformPermission(profile, 'platform.admins.manage')

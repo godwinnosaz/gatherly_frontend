@@ -90,3 +90,30 @@ export async function logout(scope: 'tenant' | 'platform'): Promise<void> {
     headers: scopedRequestHeaders(scope),
   })
 }
+
+export interface RoleSwitchResult {
+  active_assignment: Record<string, unknown>
+  role: string
+  permissions: string[]
+  dashboard_key: string
+  scope: { type: string; id: string }
+}
+
+export async function switchTenantRole(assignmentId: number): Promise<RoleSwitchResult> {
+  const response = await apiClient.post(
+    '/auth/switch-role',
+    { assignment_id: assignmentId },
+    { headers: scopedRequestHeaders('tenant') },
+  )
+  const data = unwrapApiResponse(response)
+  if (
+    !isRecord(data) ||
+    !isRecord(data.active_assignment) ||
+    typeof data.role !== 'string' ||
+    !Array.isArray(data.permissions) ||
+    !data.permissions.every((permission) => typeof permission === 'string')
+  ) {
+    throw new Error('The API returned an invalid role-switch response.')
+  }
+  return data as unknown as RoleSwitchResult
+}

@@ -61,16 +61,23 @@ function getProfileUser(scope: 'tenant' | 'platform', profile: unknown): Record<
     throw new Error('The API response did not include a user profile.')
   }
   const userProfile = user as Record<string, unknown>
-  const organization = record.organization
-  if (
-    scope === 'tenant' &&
-    organization !== null &&
-    typeof organization === 'object' &&
-    !Array.isArray(organization)
-  ) {
-    return { ...userProfile, organization }
+  if (scope !== 'tenant') {
+    return userProfile
   }
-  return userProfile
+  // Keep the server-resolved role context alongside the identity. The role
+  // assignment and permissions, not a legacy user.role field, drive the workspace.
+  return {
+    ...userProfile,
+    organization: record.organization ?? record.tenant ?? null,
+    role: record.role ?? userProfile.role,
+    roles: Array.isArray(record.roles) ? record.roles : [],
+    active_assignment:
+      record.active_assignment !== null && typeof record.active_assignment === 'object'
+        ? record.active_assignment
+        : null,
+    permissions: Array.isArray(record.permissions) ? record.permissions : [],
+    subscription: record.subscription ?? null,
+  }
 }
 export function AuthPage({ scope, mode = 'login' }: AuthPageProps) {
   const navigate = useNavigate()

@@ -5,22 +5,23 @@ reference under `Downloads/gatherly_frontend` is kept separate and unchanged.
 
 ## Development
 
-1. Copy `.env.example` to `.env.local`. The default integration target is the
-   deployed API at `https://apiv.gatherly.com.ng/api`. Use `VITE_API_BASE_URL` to
-   configure another approved API target only when needed. This value is public
-   client configuration; do not put credentials or private API keys in Vite
-   environment variables.
+1. Copy `.env.example` to `.env.local` when setting up a fresh workspace. The default
+   development and production API target is the deployed Gatherly API at
+   `https://apiv.gatherly.com.ng/api`.
 2. Install dependencies with `npm install`.
-3. Start the frontend with `npm run dev`.
+3. Start the frontend with `npm run dev` and open `http://localhost:5173`.
 
-When developing against the deployed API, open the Vite app at
-`http://localhost:5173`. The deployed API allows this origin; `127.0.0.1:5173`
-is not currently in its production CORS allowlist.
+The standard development server now connects to the deployed API. The explicit
+`npm run dev:online` command is also available for the online Vite mode. To use a
+local backend for isolated development, set `VITE_API_BASE_URL` in
+`.env.development.local` to `http://127.0.0.1:8766/api` before starting Vite.
+Do not commit local environment files or put credentials/private API keys in Vite
+client environment variables.
 
-The API client falls back to the deployed Gatherly API when the environment variable
-is absent. Verify local backend source and test the corresponding deployed endpoint
-before adding each feature API call. Do not silently substitute mocked responses
-or a local backend when the online API is unavailable.
+The API client centralizes the API base URL for all feature modules. Do not add
+feature-specific API origins or silently substitute mocked responses or a local
+backend when the online API is unavailable. Verify the matching deployed endpoint
+contract before enabling each feature workflow.
 
 ## Authentication foundation
 

@@ -53,6 +53,12 @@ export const ReportsPage = lazy(() =>
 export const SettingsPage = lazy(() =>
   import('../features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })),
 )
+export const RolesManagementPage = lazy(() =>
+  import('../features/roles/RolesManagementPage').then((module) => ({ default: module.RolesManagementPage })),
+)
+export const SupportPage = lazy(() =>
+  import('../features/support/SupportPage').then((module) => ({ default: module.SupportPage })),
+)
 export const PlatformOwnerSetupPage = lazy(() =>
   import('../features/platform-admin/PlatformOwnerSetupPage').then((module) => ({
     default: module.PlatformOwnerSetupPage,
@@ -62,6 +68,20 @@ export const PlatformOverviewPage = lazy(() =>
   import('../features/platform-admin/PlatformOverviewPage').then((module) => ({
     default: module.PlatformOverviewPage,
   })),
+)
+export const PlatformOrganizationsPage = lazy(() =>
+  import('../features/platform-admin/PlatformOrganizationsPage').then((module) => ({
+    default: module.PlatformOrganizationsPage,
+  })),
+)
+export const PlatformBillingPage = lazy(() =>
+  import('../features/platform-admin/PlatformBillingPage').then((module) => ({ default: module.PlatformBillingPage })),
+)
+export const PlatformDiagnosticsPage = lazy(() =>
+  import('../features/platform-admin/PlatformDiagnosticsPage').then((module) => ({ default: module.PlatformDiagnosticsPage })),
+)
+export const PlatformSupportPage = lazy(() =>
+  import('../features/platform-admin/PlatformSupportPage').then((module) => ({ default: module.PlatformSupportPage })),
 )
 export const PlatformAdminsPage = lazy(() =>
   import('../features/platform-admin/PlatformAdminsPage').then((module) => ({

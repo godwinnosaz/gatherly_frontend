@@ -8,6 +8,7 @@ import {
   loginTenant,
   logout,
   registerTenant,
+  switchTenantRole,
 } from './auth-api'
 
 describe('authentication API contract wiring', () => {
@@ -97,5 +98,32 @@ describe('authentication API contract wiring', () => {
     expect(request).toHaveBeenLastCalledWith('/platform/me', {
       headers: scopedRequestHeaders('platform'),
     })
+  })
+
+  it('switches a tenant session role using the assignment identifier', async () => {
+    const response = {
+      data: {
+        status: true,
+        data: {
+          active_assignment: { assignment_id: 42, role_key: 'secretary', scope_type: 'branch' },
+          role: 'secretary',
+          permissions: ['attendance.mark'],
+          dashboard_key: 'administration',
+          scope: { type: 'branch', id: 'branch-1' },
+        },
+      },
+    } as AxiosResponse
+    const request = vi.spyOn(apiClient, 'post').mockResolvedValue(response)
+
+    await expect(switchTenantRole(42)).resolves.toMatchObject({
+      role: 'secretary',
+      permissions: ['attendance.mark'],
+      active_assignment: { assignment_id: 42, role_key: 'secretary' },
+    })
+    expect(request).toHaveBeenCalledWith(
+      '/auth/switch-role',
+      { assignment_id: 42 },
+      { headers: scopedRequestHeaders('tenant') },
+    )
   })
 })

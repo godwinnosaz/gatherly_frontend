@@ -17,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { ApiError } from '../../shared/api/api-error'
 import { useTenantAuth } from '../../shared/auth/AuthProviders'
+import { hasTenantPermission } from '../../shared/auth/tenant-access'
 import { Badge } from '../../shared/components/Badge'
 import { Button } from '../../shared/components/Button'
 import { EmptyState, ErrorState, LoadingIndicator } from '../../shared/components/Feedback'
@@ -240,10 +241,9 @@ export function EventsPage() {
   const navigate = useNavigate()
   const { eventId = '' } = useParams()
   const { user } = useTenantAuth()
-  const role = typeof user?.role === 'string' ? user.role : ''
-  const canManageEvents = ['super_admin', 'pastor', 'fellowship_admin'].includes(role)
-  const canCheckIn = ['super_admin', 'fellowship_admin', 'department_leader'].includes(role)
-  const canManageAttendance = ['super_admin', 'pastor'].includes(role)
+  const canManageEvents = hasTenantPermission(user, 'events.create')
+  const canCheckIn = hasTenantPermission(user, 'events.checkin')
+  const canManageAttendance = hasTenantPermission(user, 'attendance.mark') || hasTenantPermission(user, 'attendance.create')
   const [page, setPage] = useState(1)
   const [createOpen, setCreateOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)

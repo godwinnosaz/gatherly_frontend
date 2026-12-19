@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TenantAuthProvider, useTenantAuth } from '../../shared/auth/AuthProviders'
+import { createTenantTestUser } from '../../test/tenant-user'
 import { platformTokenStore, tenantTokenStore } from '../../shared/auth/token-store'
 import {
   cancelSubscription,
@@ -299,7 +300,7 @@ function renderBilling(role = 'super_admin', path = '/app/billing') {
 
 function SetTenantRole({ role }: { role: string }) {
   const { setUser } = useTenantAuth()
-  useEffect(() => setUser({ role }), [role, setUser])
+  useEffect(() => setUser(createTenantTestUser(role)), [role, setUser])
   return null
 }
 

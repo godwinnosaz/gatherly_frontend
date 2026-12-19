@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 import { ApiError } from '../../shared/api/api-error'
 import { useTenantAuth } from '../../shared/auth/AuthProviders'
+import { hasTenantPermission, isOrganizationWideTenantUser } from '../../shared/auth/tenant-access'
 import { Badge } from '../../shared/components/Badge'
 import { Button } from '../../shared/components/Button'
 import { EmptyState, ErrorState, LoadingIndicator } from '../../shared/components/Feedback'
@@ -22,15 +23,6 @@ import {
 } from './communications-api'
 import { useCommunicationChannels, useCommunicationUsage, useSmsHistory } from './use-communications'
 
-const emailRoles = [
-  'super_admin',
-  'pastor',
-  'fellowship_admin',
-  'department_leader',
-  'fellowship_coordinator',
-]
-const smsRoles = ['super_admin', 'pastor', 'fellowship_admin', 'department_leader']
-const organizationWideRoles = ['platform_admin', 'super_admin', 'pastor']
 const memberPageSize = 50
 
 function errorText(error: unknown): string {
@@ -278,10 +270,9 @@ function WhatsAppHandoff({ branchId }: { branchId: string }) {
 export function CommunicationsPage() {
   const queryClient = useQueryClient()
   const { user } = useTenantAuth()
-  const role = typeof user?.role === 'string' ? user.role : ''
-  const canSendEmail = emailRoles.includes(role)
-  const canSendSms = smsRoles.includes(role)
-  const requiresBranch = !organizationWideRoles.includes(role)
+  const canSendEmail = hasTenantPermission(user, 'members.email.send')
+  const canSendSms = hasTenantPermission(user, 'members.sms.send')
+  const requiresBranch = !isOrganizationWideTenantUser(user)
   const [branchId, setBranchId] = useState('')
   const [period, setPeriod] = useState(() => new Date().toISOString().slice(0, 7))
   const [emailRecipients, setEmailRecipients] = useState<string[]>([])

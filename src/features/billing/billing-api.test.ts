@@ -521,6 +521,75 @@ describe('billing API contracts', () => {
     }, { headers: scopedRequestHeaders('tenant') })
   })
 
+  it('treats the live API zero member limit as unlimited', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        status: true,
+        data: {
+          plans: [{ ...plan, member_limit: 0 }],
+          currency: 'NGN',
+          gateway: 'bachs',
+          bachs_environment: 'production',
+          trial_duration_days: 30,
+          annual_discount_percentage: 12,
+        },
+      },
+    } as AxiosResponse)
+    await expect(getBillingPlans()).resolves.toMatchObject({
+      plans: [{ member_limit: null, features: expect.arrayContaining(['Unlimited members']) }],
+      gateway_environment: 'production',
+    })
+  })
+
+  it('accepts the backend safe expired fallback when no subscription row exists', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        status: true,
+        data: {
+          subscription_id: '',
+          tenant_id: 'tenant-without-subscription',
+          plan_id: 'starter',
+          plan_key: 'starter',
+          plan_name: 'Starter',
+          status: 'expired',
+          raw_status: 'expired',
+          billing_frequency: 'monthly',
+          currency: 'NGN',
+          gateway: 'bachs',
+          trial_ends_at: null,
+          current_period_end: null,
+          days_remaining: 0,
+          hours_remaining: 0,
+          is_trial: false,
+          is_active: false,
+          is_expired: true,
+          is_final_warning: false,
+          cancel_at_period_end: false,
+          entitlements: {
+            plan_key: 'starter',
+            plan_name: 'Starter',
+            category: 'individual',
+            subscription_status: 'expired',
+            additional_branches: { current: 0, limit: 0, remaining: 0, can_create: false },
+            members: { current: 0, limit: null, remaining: null, can_add: false },
+            email_automated_limit: null,
+            email_automated_current: 0,
+            bulk_email_enabled: true,
+          },
+          trial: { granted: false, is_active: false, is_final_warning: false, started_at: null, ends_at: null, days_remaining: 0, hours_remaining: 0 },
+          current_period: { starts_at: null, ends_at: null, is_active: false },
+        },
+      },
+    } as AxiosResponse)
+    await expect(getBillingStatus()).resolves.toMatchObject({
+      subscription_id: '',
+      status: 'expired',
+      is_expired: true,
+      plan_key: 'starter',
+      plan_details: null,
+    })
+  })
+
   it('propagates billing access and network failures', async () => {
     vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('Billing access denied'))
     await expect(getBillingStatus()).rejects.toThrow('Billing access denied')

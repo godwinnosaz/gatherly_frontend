@@ -14,6 +14,8 @@ export const PLATFORM_PERMISSION_CATALOG = [
   'platform.admins.manage',
   'platform.audit.read',
   'platform.diagnostics.read',
+  'platform.support.read',
+  'platform.support.manage',
   'entitlements.enterprise.manage',
 ] as const
 
@@ -338,4 +340,272 @@ export async function setEnterpriseEntitlement(
     subscription_status: requiredString(value, 'subscription_status', 'enterprise entitlement subscription status'),
     effective_additional_branches: branches,
   }
+}
+
+export interface PlatformOverview {
+  organizations: {
+    total_organizations: number
+    active_organizations: number
+    trial_organizations: number
+    suspended_organizations: number
+    completed_onboarding: number
+    incomplete_onboarding: number
+  }
+  members: { total_members: number; active_members: number }
+  branches: { total_branches: number; active_branches: number }
+  subscriptions: {
+    total_subscriptions: number
+    active_subscriptions: number
+    trial_subscriptions: number
+    past_due_subscriptions: number
+    expired_subscriptions: number
+    cancelled_subscriptions: number
+  }
+  payments: { successful_payments: number; successful_payment_value: number }
+  estimated_monthly_recurring_revenue: number
+  currency: string
+  generated_at: string
+}
+
+export interface PlatformOrganization {
+  tenant_id: string
+  name: string
+  slug: string
+  status: string
+  ministry_type: string | null
+  denomination: string | null
+  location: string | null
+  contact_email: string | null
+  contact_phone: string | null
+  website: string | null
+  plan_key: string | null
+  plan_name: string | null
+  subscription_status: string | null
+  billing_frequency: string | null
+  trial_ends_at: string | null
+  current_period_ends_at: string | null
+  user_count: number
+  member_count: number
+  branch_count: number
+  parent_tenant_id: string | null
+  owner_name?: string | null
+  owner_email?: string | null
+  onboarding_step: number
+  onboarding_completed: number | boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface PlatformOrganizationDirectory {
+  items: PlatformOrganization[]
+  pagination: { total: number; limit: number; offset: number; has_more: boolean }
+}
+
+export async function getPlatformOverview(): Promise<PlatformOverview> {
+  const response = await apiClient.get('/platform/overview', {
+    headers: scopedRequestHeaders('platform'),
+  })
+  const value = unwrapApiResponse(response)
+  if (!isRecord(value) || !isRecord(value.organizations) || !isRecord(value.members)
+    || !isRecord(value.branches) || !isRecord(value.subscriptions) || !isRecord(value.payments)) {
+    throw new Error('The API returned an invalid platform overview.')
+  }
+  return value as unknown as PlatformOverview
+}
+
+export async function getPlatformOrganizations({
+  limit = 25,
+  offset = 0,
+  search = '',
+  status = '',
+}: {
+  limit?: number
+  offset?: number
+  search?: string
+  status?: string
+} = {}): Promise<PlatformOrganizationDirectory> {
+  const response = await apiClient.get('/platform/organizations', {
+    headers: scopedRequestHeaders('platform'),
+    params: { limit, offset, search, status },
+  })
+  const value = unwrapApiResponse(response)
+  if (!isRecord(value) || !Array.isArray(value.items) || !isRecord(value.pagination)) {
+    throw new Error('The API returned an invalid organization directory.')
+  }
+  return value as unknown as PlatformOrganizationDirectory
+}
+
+export async function getPlatformOrganization(tenantId: string): Promise<Record<string, unknown>> {
+  const response = await apiClient.get(`/platform/organization/${encodeURIComponent(tenantId)}`, {
+    headers: scopedRequestHeaders('platform'),
+  })
+  const value = unwrapApiResponse(response)
+  if (!isRecord(value)) throw new Error('The API returned an invalid organization profile.')
+  return value
+}
+
+export type PlatformTicketStatus = 'open' | 'in_progress' | 'waiting_customer' | 'resolved' | 'closed'
+export type PlatformTicketPriority = 'low' | 'normal' | 'high' | 'urgent'
+
+export interface PlatformSupportTicketSummary {
+  ticket_id: string
+  tenant_id: string
+  organisation_name: string | null
+  subject: string
+  category: string
+  priority: PlatformTicketPriority
+  status: PlatformTicketStatus
+  assigned_platform_user_id: string | null
+  assignee_name: string | null
+  last_message_at: string | null
+  created_at: string
+  updated_at: string
+  public_message_count: number
+}
+
+export interface PlatformSupportMessage {
+  message_id: string
+  author_type: 'tenant' | 'platform'
+  author_id: string
+  body: string
+  is_internal: number | boolean
+  created_at: string
+}
+
+export interface PlatformSupportTicket extends PlatformSupportTicketSummary {
+  contact_email: string | null
+  contact_phone: string | null
+  messages: PlatformSupportMessage[]
+}
+
+export interface PlatformSupportTicketPage {
+  items: PlatformSupportTicketSummary[]
+  pagination: { limit: number; offset: number; has_more: boolean }
+}
+
+export interface PlatformSupportTicketUpdate {
+  status?: PlatformTicketStatus
+  priority?: PlatformTicketPriority
+  assigned_platform_user_id?: string
+  message?: string
+  is_internal?: boolean
+}
+
+export async function changePlatformOrganizationStatus(
+  tenantId: string,
+  action: 'suspend-organization' | 'reactivate-organization',
+  reason: string,
+): Promise<{ tenant_id: string; status: string }> {
+  const response = await apiClient.post(
+    `/platform/${action}/${encodeURIComponent(tenantId)}`,
+    { confirm: true, reason },
+    { headers: scopedRequestHeaders('platform') },
+  )
+  const value = unwrapApiResponse(response)
+  if (!isRecord(value) || value.tenant_id !== tenantId || typeof value.status !== 'string') {
+    throw new Error('The API returned an invalid organisation status response.')
+  }
+  return { tenant_id: tenantId, status: value.status }
+}
+
+export interface PlatformBillingAnalytics {
+  summary: {
+    total_transactions: number
+    successful_transactions: number
+    pending_transactions: number
+    failed_transactions: number
+    cancelled_transactions: number
+    lifetime_successful_revenue: number
+    trailing_12_month_revenue: number
+  }
+  monthly_revenue: Array<{ month: string; transactions: number; revenue: number }>
+  plans: Array<{
+    plan_key: string
+    plan_name: string
+    organisations: number
+    active_subscriptions: number
+    trial_subscriptions: number
+    past_due_subscriptions: number
+    estimated_monthly_recurring_revenue: number
+  }>
+  currency: string
+  generated_at: string
+  revenue_basis: string
+}
+
+export async function getPlatformBillingAnalytics(): Promise<PlatformBillingAnalytics> {
+  const response = await apiClient.get('/platform/billing-analytics', {
+    headers: scopedRequestHeaders('platform'),
+  })
+  const value = unwrapApiResponse(response)
+  if (!isRecord(value) || !isRecord(value.summary) || !Array.isArray(value.monthly_revenue) || !Array.isArray(value.plans)) {
+    throw new Error('The API returned invalid billing analytics.')
+  }
+  return value as unknown as PlatformBillingAnalytics
+}
+
+export interface PlatformDiagnosticCheck {
+  status: 'healthy' | 'degraded' | 'unhealthy'
+  detail?: string
+  php_version?: string
+  environment?: string
+  timezone?: string
+  tables?: Record<string, boolean>
+  missing_tables?: string[]
+}
+
+export interface PlatformDiagnostics {
+  overall_status: 'healthy' | 'degraded' | 'unhealthy'
+  checks: {
+    api: PlatformDiagnosticCheck
+    database: PlatformDiagnosticCheck
+    schema: PlatformDiagnosticCheck
+    runtime: PlatformDiagnosticCheck
+  }
+  generated_at: string
+}
+
+export async function getPlatformDiagnostics(): Promise<PlatformDiagnostics> {
+  const response = await apiClient.get('/platform/diagnostics', {
+    headers: scopedRequestHeaders('platform'),
+  })
+  const value = unwrapApiResponse(response)
+  if (!isRecord(value) || !isRecord(value.checks)) throw new Error('The API returned invalid diagnostics.')
+  return value as unknown as PlatformDiagnostics
+}
+
+export async function getPlatformSupportTickets({
+  limit = PLATFORM_PAGE_SIZE,
+  offset = 0,
+  status = '',
+}: { limit?: number; offset?: number; status?: string } = {}): Promise<PlatformSupportTicketPage> {
+  const response = await apiClient.get('/platform/support-tickets', {
+    headers: scopedRequestHeaders('platform'),
+    params: { limit, offset, status },
+  })
+  const value = unwrapApiResponse(response)
+  if (!isRecord(value) || !Array.isArray(value.items) || !isRecord(value.pagination)) {
+    throw new Error('The API returned an invalid support ticket list.')
+  }
+  return value as unknown as PlatformSupportTicketPage
+}
+
+export async function getPlatformSupportTicket(ticketId: string): Promise<PlatformSupportTicket> {
+  const response = await apiClient.get(`/platform/support-ticket/${encodeURIComponent(ticketId)}`, {
+    headers: scopedRequestHeaders('platform'),
+  })
+  const value = unwrapApiResponse(response)
+  if (!isRecord(value) || !Array.isArray(value.messages)) throw new Error('The API returned an invalid support ticket.')
+  return value as unknown as PlatformSupportTicket
+}
+
+export async function updatePlatformSupportTicket(
+  ticketId: string,
+  payload: PlatformSupportTicketUpdate,
+): Promise<void> {
+  const response = await apiClient.post(`/platform/update-support-ticket/${encodeURIComponent(ticketId)}`, payload, {
+    headers: scopedRequestHeaders('platform'),
+  })
+  const value = unwrapApiResponse(response)
+  if (!isRecord(value) || value.ticket_id !== ticketId) throw new Error('The API returned an invalid support ticket update.')
 }

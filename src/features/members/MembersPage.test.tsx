@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TenantAuthProvider, useTenantAuth } from '../../shared/auth/AuthProviders'
+import { createTenantTestUser } from '../../test/tenant-user'
 import {
   assignMemberToBranch,
   createMember,
@@ -95,7 +96,7 @@ function renderMembers(role = 'super_admin') {
 function SetTenantRole({ role }: { role: string }) {
   const { setUser } = useTenantAuth()
   useEffect(() => {
-    setUser({ role })
+    setUser(createTenantTestUser(role))
   }, [role, setUser])
   return null
 }

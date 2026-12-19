@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TenantAuthProvider, useTenantAuth } from '../../shared/auth/AuthProviders'
+import { createTenantTestUser } from '../../test/tenant-user'
 import { platformTokenStore, tenantTokenStore } from '../../shared/auth/token-store'
 import {
   createBudgetRequest,
@@ -139,7 +140,7 @@ function renderFinance(role = 'super_admin', path = '/app/finance') {
 
 function SetTenantUser({ role }: { role: string }) {
   const { setUser } = useTenantAuth()
-  useEffect(() => setUser({ role, user_id: 'user-1' }), [role, setUser])
+  useEffect(() => setUser(createTenantTestUser(role, { user_id: 'user-1' })), [role, setUser])
   return null
 }
 
