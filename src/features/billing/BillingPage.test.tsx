@@ -398,6 +398,27 @@ describe('billing and subscriptions', () => {
     expect(screen.getByText(/remains pending until Gatherly verifies it/)).toBeInTheDocument()
   })
 
+  it('allows an expired organization to start a fresh checkout after an abandoned payment has expired', async () => {
+    setDefaultResponses()
+    vi.mocked(getBillingStatus).mockResolvedValue({
+      ...subscription,
+      status: 'expired',
+      raw_status: 'expired',
+      is_active: false,
+      is_trial: false,
+      is_expired: true,
+    })
+    vi.mocked(getBillingHistory).mockResolvedValue([{ ...payment, status: 'expired' }])
+    const user = userEvent.setup()
+    renderBilling()
+
+    await user.click(await screen.findByRole('button', { name: 'Continue with Starter' }))
+
+    await waitFor(() => expect(initializeCheckout).toHaveBeenCalledWith({
+      plan_key: 'starter',
+      billing_frequency: 'monthly',
+    }, expect.anything()))
+  })
   it('verifies a returned payment reference instead of trusting browser success status', async () => {
     setDefaultResponses()
     renderBilling('super_admin', '/app/billing?status=success&reference=gath-reference-123')

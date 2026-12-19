@@ -119,7 +119,7 @@ function SubscriptionCard({ status }: { status: SubscriptionStatus }) {
       ) : null}
       {status.is_expired ? (
         <div className="billing-warning" role="status">
-          The backend reports this subscription as expired. Some organization operations may be restricted; server-side entitlement checks remain authoritative.
+          Your subscription has expired. Organization features and create, update, and delete operations are locked. You can still view billing, verify payments, and renew your subscription below.
         </div>
       ) : null}
       <dl className="billing-detail-grid">
